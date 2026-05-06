@@ -1,0 +1,94 @@
+# =============================================================================
+# environment.yml — UCLan Workshop 2026: Nanopore Bacterial WGS Pipelines
+# =============================================================================
+# Reproducible mamba/conda environment with all pipeline dependencies pinned.
+#
+# Installation:
+#   mamba env create -f envs/environment.yml
+#   conda activate nanopore-wgs-bacteria
+#   pip install medaka==1.11.3          # see envs/medaka_install.sh
+#
+# Why mamba? Mamba resolves dependencies 10-50x faster than conda using a
+# C++ SAT solver. The YAML syntax is identical — substitute 'conda' for
+# 'mamba' if mamba is not available.
+#
+# Tool version sources:
+#   Flye 2.9.4        : Kolmogorov et al. 2019, Nat Biotechnol; latest stable
+#   Minimap2 2.28     : Li 2016, Bioinformatics; latest stable
+#   Miniasm 0.3       : Li 2016, Bioinformatics; latest stable
+#   Raven 1.8.1       : Vaser & Sikic 2021, Nat Comput Sci; latest bioconda
+#   Racon 1.5.0       : Vaser et al. 2017, Genome Res; latest stable
+#   Medaka 1.11.3     : ONT (via pip) — matches 2025 clinical eval paper
+#   NanoStat 1.6.0    : De Coster et al. 2023, Bioinformatics (NanoPack2)
+#   NanoPlot 1.44.0   : De Coster et al. 2023, Bioinformatics (NanoPack2)
+#   Kraken2 2.1.3     : Wood et al. 2019, Genome Biol; latest stable
+#   Abricate 1.0.1    : Seemann T., GitHub tseemann/abricate
+#   QUAST 5.2.0       : Gurevich et al. 2013, Bioinformatics
+#   MultiQC 1.25      : Ewels et al. 2016, Bioinformatics
+#   Prokka 1.14.6     : Seemann 2014, Bioinformatics DOI 10.1093/bioinformatics/btu153
+#   pyCirclize 1.7.1  : Shimoyama 2023, JOSS DOI 10.21105/joss.05186
+#   Biopython 1.84    : Cock et al. 2009, Bioinformatics (required by pyCirclize)
+# =============================================================================
+
+name: nanopore-wgs-bacteria
+
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+
+dependencies:
+  # --- Python runtime ---
+  - python=3.10
+
+  # --- Assemblers ---
+  - flye=2.9.4                 # Pipeline 1: de novo assembly (repeat graph)
+  - minimap2=2.28              # Pipeline 2: read overlap + Racon mapping
+  - miniasm=0.3                # Pipeline 2: layout from overlaps → GFA
+  - raven-assembler=1.8.1      # Pipeline 3: fast memory-efficient assembly
+
+  # --- Polishing ---
+  - racon=1.5.0                # Pipeline 2: consensus polishing (4 rounds)
+  # Medaka is installed via pip (see medaka_install.sh) because the conda
+  # package can conflict with TensorFlow/GPU libraries on some systems.
+
+  # --- Read QC ---
+  - nanostat=1.6.0             # Summary statistics for raw reads
+  - nanoplot=1.44.0            # Visual QC plots for raw reads
+
+  # --- Taxonomic classification ---
+  - kraken2=2.1.3              # k-mer-based species identification
+
+  # --- AMR detection ---
+  - abricate=1.0.1             # BLAST-based AMR gene screening (CARD, NCBI, ResFinder)
+
+  # --- Assembly QC ---
+  - quast=5.2.0                # Assembly quality metrics (N50, L50, contig counts)
+
+  # --- Genome annotation ---
+  - prokka=1.14.6              # Rapid prokaryotic genome annotation → GenBank + GFF
+                               # Seemann 2014, Bioinformatics (DOI: 10.1093/bioinformatics/btu153)
+
+  # --- Circular map visualisation ---
+  - biopython=1.84             # GenBank parsing (dependency of pyCirclize)
+  - matplotlib=3.9.2           # Plotting backend for pyCirclize
+  - matplotlib-base=3.9.2
+
+  # --- Reporting ---
+  - multiqc=1.25               # Aggregate QC report across all samples
+
+  # --- Utilities ---
+  - samtools=1.21              # BAM/SAM manipulation (required by Medaka)
+  - seqkit=2.8.2               # Read filtering by length and quality
+  - pigz=2.8                   # Parallel gzip for fast FASTQ compression
+  - wget=1.21.4                # Database download in setup.sh
+  - pip                        # Required to install Medaka and pyCirclize
+
+  # --- pip-only packages (pinned) ---
+  - pip:
+    - medaka==1.11.3           # ONT neural-network polisher (Pipeline 1)
+                               # Matches: 2025 ONT clinical evaluation (PMC12890258)
+                               # Model used: r1041_e82_400bps_hac_g632
+    - pycirclize==1.7.1        # Circular genome visualisation from GenBank files
+                               # Shimoyama 2023, JOSS (DOI: 10.21105/joss.05186)
+                               # github.com/moshi4/pyCirclize
